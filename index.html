@@ -278,6 +278,43 @@ kbd{border:1px solid var(--border);border-bottom-width:3px;border-radius:6px;pad
   .vrow{grid-template-columns:1fr}
 }
 .only-narrow{display:none}
+
+/* minimized player: slim single-row mini-bar */
+#btnMini{min-height:38px;font-weight:800;border-color:var(--text)}
+#btnMini .mi{font-size:1.15em;line-height:1}
+.mini-only{display:none!important}
+body.player-mini footer.player{padding:2px .7rem calc(2px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px rgba(0,0,0,.08)}
+body.player-mini footer.player .pb-persona,
+body.player-mini footer.player .accent-hint,
+body.player-mini footer.player .pb-progress,
+body.player-mini footer.player .pb-speed,
+body.player-mini footer.player .pb-session,
+body.player-mini footer.player #btnStop,
+body.player-mini footer.player #btnPrevCh,
+body.player-mini footer.player #btnNextCh,
+body.player-mini footer.player #btnBack,
+body.player-mini footer.player #btnFwd,
+body.player-mini footer.player #btnKaraoke,
+body.player-mini footer.player #btnBookmark,
+body.player-mini footer.player #btnFocus{display:none!important}
+body.player-mini footer.player .pb-main{display:flex;align-items:center;gap:.6rem;margin-top:0;min-height:46px}
+body.player-mini footer.player .pb-transport{order:1;flex:none;gap:0}
+body.player-mini footer.player .pb-now{order:2;flex:1 1 auto;min-width:0;display:flex!important;align-items:baseline;gap:.6rem;text-align:left;white-space:nowrap;overflow:hidden}
+body.player-mini footer.player .pb-now .t{flex:0 1 auto;min-width:0;font-size:.98rem}
+body.player-mini footer.player .pb-now .s2{flex:1 1 0;min-width:0;font-size:.85rem}
+body.player-mini footer.player .pb-now .mini-left{flex:none;font-size:.85rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+body.player-mini footer.player .pb-right{order:3;flex:none;flex-wrap:nowrap;gap:.45rem}
+body.player-mini footer.player .mini-only{display:inline-flex!important}
+body.player-mini footer.player .play{width:44px;height:44px;font-size:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+body.player-mini footer.player .mini-speed{min-height:40px;font-weight:800;font-variant-numeric:tabular-nums;border-color:var(--border)}
+body.player-mini footer.player #btnMini{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-height:42px}
+body.player-mini footer.player #btnMini .mi-lbl{display:inline}
+body.player-mini .import-bar{bottom:70px}
+@media (max-width:720px){
+  body.player-mini footer.player .pb-now .s2{display:none}
+  body.player-mini footer.player #btnMini .mi-lbl{display:none}
+  body.player-mini footer.player #btnMini{padding:.2em .75em}
+}
 </style>
 </head>
 <body data-theme="paper">
@@ -389,7 +426,7 @@ kbd{border:1px solid var(--border);border-bottom-width:3px;border-radius:6px;pad
     <span id="pbRemain">—</span>
   </div>
   <div class="pb-main">
-    <div class="pb-now"><div class="t" id="pbTitle">Nothing loaded yet</div><div class="s2" id="pbSub">Add a book in the Library to begin</div></div>
+    <div class="pb-now"><div class="t" id="pbTitle">Nothing loaded yet</div><div class="s2" id="pbSub">Add a book in the Library to begin</div><span class="mini-left" id="miniLeft"></span></div>
     <div class="pb-transport">
       <button class="icon-btn btn-stop" id="btnStop" type="button" aria-label="Stop (back to chapter start)" title="Stop"></button>
       <button class="icon-btn" id="btnPrevCh" type="button" aria-label="Previous chapter ( [ )" title="Previous chapter  ["></button>
@@ -402,6 +439,8 @@ kbd{border:1px solid var(--border);border-bottom-width:3px;border-radius:6px;pad
       <button class="chip" id="btnKaraoke" type="button" aria-pressed="true" title="Karaoke follow-along: highlight each spoken word (K)">Karaoke</button>
       <button class="chip" id="btnBookmark" type="button" title="Bookmark this moment (B)">Bookmark</button>
       <button class="chip" id="btnFocus" type="button" title="Focus Mode (F)">Focus</button>
+      <button class="chip mini-only mini-speed" id="miniSpeed" type="button" title="Current speed — click to expand the player (M)" aria-label="Current speed 1.0×, expand player">1.0×</button>
+      <button class="chip" id="btnMini" type="button" aria-expanded="true" aria-controls="player" title="Minimize player (M)"><span class="mi" aria-hidden="true">▾</span><span class="mi-lbl">Minimize</span></button>
     </div>
   </div>
   <div class="pb-speed" id="speedBar" role="group" aria-label="Playback speed">
@@ -1213,11 +1252,12 @@ const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSO
 const DEFAULT_PREFS = {
   theme: 'paper', fontSize: 20, persona: 'east-north-american', speed: 1, pitch: 1, volume: 1, autoAdvance: true, karaoke: true, autoScroll: true, chime: true,
   engine: 'web', voiceOverrides: {}, accentOS: { 'mexican-american': true, 'puerto-rican-american': true, 'german-american': true }, prompts: {}, openai: { model: 'gpt-4o-mini-tts', voices: {} }, gemini: { voices: {}, designed: {} }, eleven: { model: 'eleven_multilingual_v2', voice: '', voices: {} },
-  lastBookId: null, tab: 'library', libFilter: 'all', cmp: { a: '', aCh: 0, b: '', bCh: 0 }, sideTab: 'ch', stats: { date: '', ms: 0 }
+  playerMinimized: false, lastBookId: null, tab: 'library', libFilter: 'all', cmp: { a: '', aCh: 0, b: '', bCh: 0 }, sideTab: 'ch', stats: { date: '', ms: 0 }
 };
 const prefs = Object.assign({}, DEFAULT_PREFS, LS.get('arnoldListener.prefs', {}));
 ['openai', 'eleven', 'gemini', 'cmp', 'stats', 'accentOS', 'prompts'].forEach(k => { prefs[k] = Object.assign({}, DEFAULT_PREFS[k], prefs[k] || {}); });
 if (!PBY[prefs.persona]) prefs.persona = DEFAULT_PREFS.persona;
+prefs.playerMinimized = prefs.playerMinimized === true;
 prefs.speed = C.clampSpeed(prefs.speed);   // always 0.5×–2.0×, in clean 0.05 steps
 let prefsTimer = 0;
 function savePrefs() { clearTimeout(prefsTimer); prefsTimer = setTimeout(() => LS.set('arnoldListener.prefs', prefs), 150); }
@@ -1884,6 +1924,7 @@ const restartForSpeedSoon = debounce(restartForSpeed, 140);
 function paintSpeed() {
   const v = speedNow();
   const big = $('#speedBig'); if (big) big.textContent = C.formatSpeed(v);
+  const ms = $('#miniSpeed'); if (ms) { ms.textContent = C.formatSpeed(v); ms.setAttribute('aria-label', 'Current speed ' + C.formatSpeed(v) + ', expand player'); }
   const sl = $('#speed'); if (sl && +sl.value !== v) sl.value = v;
   $$('#speedPresets .chip').forEach(c => c.setAttribute('aria-pressed', String(Math.abs(+c.dataset.v - v) < 0.001)));
   const rs = $('#speedReset'); if (rs) { const d = C.clampSpeed(personaNow().rate); rs.textContent = 'Reset to ' + personaNow().short + ' default (' + C.formatSpeed(d) + ')'; rs.disabled = Math.abs(d - v) < 0.001; }
@@ -1959,6 +2000,20 @@ function setTab(tab) {
   if (tab === 'compare') renderCompare();
   closeSide();
 }
+/* ---------- minimize / expand player (never touches playback) ---------- */
+function applyPlayerMini() {
+  const mini = prefs.playerMinimized === true;
+  document.body.classList.toggle('player-mini', mini);
+  const f = $('#player'); if (f) f.classList.toggle('mini', mini);
+  const b = $('#btnMini'); if (!b) return;
+  b.setAttribute('aria-expanded', String(!mini));
+  b.title = mini ? 'Expand player (M)' : 'Minimize player (M)';
+  b.setAttribute('aria-label', mini ? 'Expand player' : 'Minimize player');
+  b.innerHTML = '';
+  b.append(el('span', { class: 'mi', 'aria-hidden': 'true', text: mini ? '▴' : '▾' }), el('span', { class: 'mi-lbl', text: mini ? 'Expand' : 'Minimize' }));
+}
+function setPlayerMini(on) { prefs.playerMinimized = !!on; savePrefs(); applyPlayerMini(); }
+function togglePlayerMini() { setPlayerMini(!prefs.playerMinimized); }
 function setFocus(on) {
   S.focus = !!on; document.body.classList.toggle('focus', S.focus);
   if (S.focus) { if (S.tab !== 'listen') setTab('listen'); toast('Focus Mode — only the current passage. Press F or Esc to exit.', { ms: 3000 }); }
@@ -2271,12 +2326,13 @@ function updateBarSub() {
 function updateBar() {
   const tr = P.track;
   const title = $('#pbTitle'), fill = $('#pbFill');
-  if (!tr) { title.textContent = 'Nothing loaded yet'; fill.style.width = '0'; $('#pbElapsed').textContent = '0:00'; $('#pbRemain').textContent = '—'; updateBarSub(); $('#btnPrevCh').disabled = $('#btnNextCh').disabled = true; return; }
+  if (!tr) { title.textContent = 'Nothing loaded yet'; fill.style.width = '0'; $('#pbElapsed').textContent = '0:00'; $('#pbRemain').textContent = '—'; const ml0 = $('#miniLeft'); if (ml0) ml0.textContent = ''; updateBarSub(); $('#btnPrevCh').disabled = $('#btnNextCh').disabled = true; return; }
   title.textContent = tr.kind === 'main' ? S.book.title : tr.label;
   const f = tr.total ? tr.cum[P.idx] / tr.total : 0, r = effRate();
   fill.style.width = (f * 100).toFixed(1) + '%'; $('#pbBar').setAttribute('aria-valuenow', Math.round(f * 100));
   $('#pbElapsed').textContent = C.formatClock(C.secondsFor(tr.cum[P.idx], r));
   $('#pbRemain').textContent = C.formatDur(C.secondsFor(tr.total - tr.cum[P.idx], r)) + ' left · ' + C.formatSpeed(speedNow());
+  const ml = $('#miniLeft'); if (ml) ml.textContent = C.formatDur(C.secondsFor(tr.total - tr.cum[P.idx], r)) + ' left';
   const main = tr.kind === 'main';
   $('#btnPrevCh').disabled = !main || S.chIdx <= 0; $('#btnNextCh').disabled = !main || S.chIdx >= S.book.chapters.length - 1;
   updateBarSub();
@@ -2494,7 +2550,7 @@ function renderSettings() {
   ];
   h.append(sec('ext', 'External AI voice (optional)', ...ext));
   h.append(sec('keys', 'Keyboard shortcuts', el('div', { class: 'kv' },
-    ...[['Space', 'Play / pause'], ['← / →', 'Previous / next sentence'], ['[ / ]', 'Previous / next chapter'], ['F', 'Focus Mode on / off (Esc exits)'], ['K', 'Karaoke on / off'], ['B', 'Bookmark this moment'], [', or −', 'Slower (−0.05×)'], ['. or +', 'Faster (+0.05×)']].flatMap(([k, d]) => [el('span', null, el('kbd', { text: k })), el('span', { text: d })]))));
+    ...[['Space', 'Play / pause'], ['← / →', 'Previous / next sentence'], ['[ / ]', 'Previous / next chapter'], ['F', 'Focus Mode on / off (Esc exits)'], ['K', 'Karaoke on / off'], ['B', 'Bookmark this moment'], ['M', 'Minimize / expand the player bar'], [', or −', 'Slower (−0.05×)'], ['. or +', 'Faster (+0.05×)']].flatMap(([k, d]) => [el('span', null, el('kbd', { text: k })), el('span', { text: d })]))));
   h.append(sec('data', 'Your data',
     el('p', { class: 'small muted', text: 'Books, positions, bookmarks and notes live in this browser only (IndexedDB). Clearing site data removes them — export a backup of your notes and bookmarks any time.' }),
     el('div', { class: 'row' },
@@ -2653,6 +2709,10 @@ function wire() {
   document.addEventListener('dragleave', e => { if (!isFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) { const z = $('#dropZone'); if (z) z.classList.remove('over'); } });
   document.addEventListener('dragover', e => { if (isFiles(e)) e.preventDefault(); });
   document.addEventListener('drop', async e => { if (!isFiles(e)) return; e.preventDefault(); dragN = 0; const z = $('#dropZone'); if (z) z.classList.remove('over'); importFiles(await filesFromDrop(e.dataTransfer)); });
+  // minimize / expand player
+  $('#btnMini').onclick = () => togglePlayerMini();
+  $('#miniSpeed').onclick = () => setPlayerMini(false);
+  applyPlayerMini();
   // keyboard
   const editable = t => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range' && t.type !== 'checkbox' || t.isContentEditable);
   document.addEventListener('keydown', e => {
@@ -2669,6 +2729,7 @@ function wire() {
       case 'f': case 'F': setFocus(!S.focus); break;
       case 'k': case 'K': setKaraoke(!prefs.karaoke); break;
       case 'b': case 'B': addBookmark(); break;
+      case 'm': case 'M': togglePlayerMini(); break;
       case ',': case '-': case '_': setSpeed(C.stepSpeed(prefs.speed, -1), true); break;
       case '.': case '=': case '+': setSpeed(C.stepSpeed(prefs.speed, 1), true); break;
     }
