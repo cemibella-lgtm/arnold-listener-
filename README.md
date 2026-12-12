@@ -2,7 +2,7 @@
 
 **Live app:** https://cemibella-lgtm.github.io/arnold-listener-/
 
-Anyone who opens that link gets the current version of the app. GitHub Pages redeploys this repository on every push or merge to `main`, so the page updates automatically. After this workflow is on `main`, set the repository’s Pages source to **GitHub Actions** once (Settings → Pages). Later pushes publish by themselves.
+Anyone who opens that link gets the current version of the app. GitHub Pages redeploys this repository on every push or merge to `main`, so the page updates automatically. The deploy workflow enables GitHub Pages and selects GitHub Actions as the source when that is not already set.
 
 Imported ebooks, bookmarks, and settings stay private in each person's own browser. They are saved only on that device and are never uploaded to this repository or to the published site. This repo contains the empty player only: no API keys and no book text.
 
